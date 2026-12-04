@@ -58,6 +58,28 @@ controla as janelas abertas do Chrome de trabalho. O valor já existente no dia
 - Google Chrome
 - `launchd` e AppleScript, integrados ao macOS, para agendamento, diálogos e notificações
 
+### Estrutura do projeto
+
+```text
+automacao-ponto/
+├── automacao_ponto/
+│   ├── __init__.py
+│   ├── __main__.py         # Suporte a python -m automacao_ponto
+│   ├── browser.py          # Fluxos do site com Playwright
+│   ├── cli.py              # Argumentos e execução do programa
+│   ├── config.py           # URLs, caminhos e horários
+│   ├── dates.py            # Datas úteis e validação de horas
+│   ├── launch_agent.py     # Agendamento do macOS e app da Mesa
+│   ├── notifications.py    # Confirmações e notificações
+│   └── storage.py          # Leitura e gravação de JSON
+├── tests/
+│   ├── __init__.py
+│   └── test_dates.py
+├── bater_ponto.py          # Entry point mantido para compatibilidade
+├── requirements.txt
+└── README.md
+```
+
 <p align="right"><a href="#readme-top">Voltar ao topo</a></p>
 
 ## Como começar
@@ -71,12 +93,11 @@ controla as janelas abertas do Chrome de trabalho. O valor já existente no dia
 
 ### Instalação
 
-Clone o repositório e entre na pasta do projeto. Substitua `SEU_USUARIO` e
-`SEU_REPOSITORIO` pelo endereço usado ao publicar o projeto:
+Clone o repositório público e entre na pasta do projeto:
 
 ```bash
-git clone https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git
-cd SEU_REPOSITORIO
+git clone https://github.com/YagoMilitao/automacao-ponto.git
+cd automacao-ponto
 ```
 
 Crie o ambiente Python, instale a dependência e configure a sessão:
@@ -91,6 +112,16 @@ python bater_ponto.py --setup-login
 Na janela do Chrome aberta pelo script, faça login no site. Depois volte ao
 Terminal e pressione Enter. Esse login inicial é necessário porque o perfil é
 isolado; a automação não copia a sessão do seu Chrome de trabalho.
+
+Teste se as notificações do macOS estão habilitadas:
+
+```bash
+python bater_ponto.py --test-notification
+```
+
+Deve aparecer uma notificação com o texto “As notificações da automação estão
+funcionando.” Se ela não aparecer, confira as permissões em **Ajustes do Sistema
+> Notificações**.
 
 Instale o agendamento e o aplicativo clicável na Mesa:
 
@@ -109,12 +140,20 @@ estiver zerado, abre uma confirmação antes de lançar 8 horas.
 
 - **Agendamento:** de segunda a sexta, tenta lançar 8 horas para hoje às 17:07
   e mostra uma notificação após o resultado.
+- **Confirmação do sucesso:** depois de o site mostrar **“Salvo com sucesso!”**,
+  o macOS exibe **“Ponto registrado”** com a quantidade de horas e a data.
 - **Recuperação:** ao iniciar ou retomar o Mac, consulta o último dia útil.
   Só pede confirmação se o campo estiver zerado; valores existentes não são
   substituídos nem somados.
+- **Falha:** uma notificação informa que a execução falhou. Confira o calendário
+  antes de tentar novamente, pois uma falha de conexão pode ocorrer depois de o
+  site receber o lançamento.
+- **Histórico técnico:** sucessos, valores preservados e erros ficam em
+  `~/Library/Application Support/automacao-ponto/logs/activity.log`. O LaunchAgent
+  também mantém `launchd-out.log` e `launchd-error.log` nessa pasta.
 - **Aplicativo da Mesa:** clique em `Bater ponto.app` para confirmar e tentar
   lançar 8 horas para hoje.
-- **Terminal:** para lançar uma data específica já ocorrida:
+- **Terminal:** para lançar uma data específica até hoje:
 
   ```bash
   python bater_ponto.py --date 2026-11-19 --hours 8
@@ -157,7 +196,7 @@ para enviar uma alteração:
 
 1. Faça um fork do repositório.
 2. Crie uma branch para a mudança.
-3. Faça a alteração e execute os testes com `python -m unittest -v`.
+3. Faça a alteração e execute os testes com `python -m unittest discover -s tests -v`.
 4. Abra um pull request descrevendo o comportamento alterado.
 
 Não inclua credenciais, cookies, dados de sessão ou registros reais nos commits
