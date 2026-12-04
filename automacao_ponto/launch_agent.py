@@ -22,8 +22,9 @@ from .config import (
     STATE_FILE,
     WAKE_GAP,
 )
-from .dates import format_date_pt, previous_business_day
-from .notifications import notify, notify_result
+from .dates import previous_business_day
+from .notifications import notify_result
+from .ntfy import load_config
 from .storage import read_json, write_json
 
 
@@ -61,9 +62,9 @@ def run_in_background() -> None:
             today_key = now.date().isoformat()
             if state.get("automatico_concluido_em") != today_key:
                 result = register_date(now.date(), HOURS_TO_REGISTER)
+                notify_result(now.date(), result)
                 state["automatico_concluido_em"] = today_key
                 write_json(STATE_FILE, state)
-                notify_result(now.date(), result)
 
         if resumed_or_started:
             _check_missed_day()
@@ -107,6 +108,7 @@ end run
 def install_launch_agent() -> Path:
     if not (PROFILE_DIR / "Local State").exists():
         raise RuntimeError("Execute --setup-login antes de instalar a automação.")
+    load_config()
 
     APP_SUPPORT.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)

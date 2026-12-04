@@ -10,7 +10,14 @@ from .browser import prepare_login, register_date
 from .config import ACTIVITY_LOG_FILE, HOURS_TO_REGISTER, LOG_DIR
 from .dates import parse_date
 from .launch_agent import install_launch_agent, run_in_background
-from .notifications import ask_confirmation, notify, notify_result, notify_test
+from .notifications import (
+    ask_confirmation,
+    notify,
+    notify_failure,
+    notify_result,
+    notify_test,
+)
+from .ntfy import configure_ntfy
 
 
 def _configure_logging() -> None:
@@ -44,7 +51,12 @@ def _create_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--test-notification",
         action="store_true",
-        help="Enviar uma notificação de teste do macOS.",
+        help="Enviar uma notificação de teste para ntfy e macOS.",
+    )
+    parser.add_argument(
+        "--configure-ntfy",
+        action="store_true",
+        help="Configurar servidor e tópico ntfy localmente.",
     )
     parser.add_argument("--background", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--manual", action="store_true", help=argparse.SUPPRESS)
@@ -64,6 +76,10 @@ def main() -> None:
             return
         if args.install_agent:
             install_launch_agent()
+            return
+        if args.configure_ntfy:
+            configure_ntfy()
+            print("Configuração ntfy salva localmente, fora do repositório.")
             return
         if args.test_notification:
             notify_test()
@@ -96,12 +112,5 @@ def main() -> None:
         subprocess.SubprocessError,
     ) as exc:
         logging.exception("Falha na execução da automação.")
-        try:
-            notify(
-                "Falha na automação de ponto",
-                "Confira o calendário antes de tentar novamente. "
-                f"Detalhes no log: {ACTIVITY_LOG_FILE}",
-            )
-        except (OSError, subprocess.SubprocessError) as notification_error:
-            logging.error("Não foi possível exibir a notificação: %s", notification_error)
+        notify_failure(str(exc))
         raise SystemExit(1) from exc

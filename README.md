@@ -10,6 +10,7 @@ Playwright e macOS.
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
 ![macOS](https://img.shields.io/badge/macOS-supported-000000?logo=apple&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-Chromium-2EAD33?logo=playwright&logoColor=white)
+![ntfy](https://img.shields.io/badge/ntfy-push_notifications-338574)
 
 </div>
 
@@ -55,6 +56,7 @@ controla as janelas abertas do Chrome de trabalho. O valor já existente no dia
 
 - [Python](https://www.python.org/)
 - [Playwright para Python](https://playwright.dev/python/)
+- [ntfy](https://ntfy.sh/) para enviar avisos ao celular
 - Google Chrome
 - `launchd` e AppleScript, integrados ao macOS, para agendamento, diálogos e notificações
 
@@ -70,7 +72,8 @@ automacao-ponto/
 │   ├── config.py           # URLs, caminhos e horários
 │   ├── dates.py            # Datas úteis e validação de horas
 │   ├── launch_agent.py     # Agendamento do macOS e app da Mesa
-│   ├── notifications.py    # Confirmações e notificações
+│   ├── notifications.py    # Notificações locais e ntfy
+│   ├── ntfy.py             # Integração HTTP e configuração segura do ntfy
 │   └── storage.py          # Leitura e gravação de JSON
 ├── tests/
 │   ├── __init__.py
@@ -89,6 +92,7 @@ automacao-ponto/
 - macOS com uma sessão de usuário iniciada;
 - Python 3.9 ou superior;
 - Google Chrome instalado;
+- app ntfy instalado no iPhone e inscrito no tópico configurado;
 - acesso ao site da Vylex.
 
 ### Instalação
@@ -113,17 +117,34 @@ Na janela do Chrome aberta pelo script, faça login no site. Depois volte ao
 Terminal e pressione Enter. Esse login inicial é necessário porque o perfil é
 isolado; a automação não copia a sessão do seu Chrome de trabalho.
 
-Teste se as notificações do macOS estão habilitadas:
+Configure o servidor e o tópico que você já acompanha no app ntfy:
+
+```bash
+python bater_ponto.py --configure-ntfy
+```
+
+Informe o servidor HTTPS (por padrão `https://ntfy.sh`), o tópico e, se necessário,
+um token de acesso. O tópico e o token são digitados sem aparecer na tela e
+salvos em `~/Library/Application Support/automacao-ponto/ntfy.json`, com
+permissão somente para seu usuário. **Não os coloque no GitHub:** no ntfy.sh,
+o tópico funciona como uma senha.
+
+Teste o envio:
 
 ```bash
 python bater_ponto.py --test-notification
 ```
 
-Deve aparecer uma notificação com o texto “As notificações da automação estão
-funcionando.” Se ela não aparecer, confira as permissões em **Ajustes do Sistema
-> Notificações**.
+O teste deve chegar ao iPhone pelo ntfy e também gerar uma notificação local no
+Mac. Para o Apple Watch SE (2ª geração), permita notificações do ntfy no iPhone
+e ative o espelhamento em **app Watch > Notificações > ntfy**. Como é padrão do
+watchOS, alertas normalmente aparecem no relógio quando o iPhone está bloqueado
+e o relógio está desbloqueado/no pulso; com o iPhone desbloqueado, aparecem nele.
+Se o teste não chegar, confira a assinatura do tópico no app ntfy e as
+permissões em **Ajustes > Notificações > ntfy**.
 
-Instale o agendamento e o aplicativo clicável na Mesa:
+Depois de confirmar o teste, instale o agendamento e o aplicativo clicável na
+Mesa:
 
 ```bash
 python bater_ponto.py --install-agent
@@ -139,14 +160,15 @@ estiver zerado, abre uma confirmação antes de lançar 8 horas.
 ## Uso
 
 - **Agendamento:** de segunda a sexta, tenta lançar 8 horas para hoje às 17:07
-  e mostra uma notificação após o resultado.
+  e avisa pelo macOS e pelo ntfy após o resultado.
 - **Confirmação do sucesso:** depois de o site mostrar **“Salvo com sucesso!”**,
-  o macOS exibe **“Ponto registrado”** com a quantidade de horas e a data.
+  o Mac exibe **“✅ Ponto batido”** e o ntfy envia **“Ponto registrado”** ao
+  celular, com a tag visual de confirmação `✔️` e a quantidade de horas/data.
 - **Recuperação:** ao iniciar ou retomar o Mac, consulta o último dia útil.
   Só pede confirmação se o campo estiver zerado; valores existentes não são
   substituídos nem somados.
-- **Falha:** uma notificação informa que a execução falhou. Confira o calendário
-  antes de tentar novamente, pois uma falha de conexão pode ocorrer depois de o
+- **Falha:** a automação tenta avisar pelo macOS e pelo ntfy. Confira o
+  calendário antes de tentar novamente, pois a conexão pode falhar depois de o
   site receber o lançamento.
 - **Histórico técnico:** sucessos, valores preservados e erros ficam em
   `~/Library/Application Support/automacao-ponto/logs/activity.log`. O LaunchAgent
@@ -223,5 +245,6 @@ publicado.
 - [Best-README-Template](https://github.com/YagoMilitao/Best-README-Template),
   pela estrutura usada como referência.
 - [Documentação do Playwright para Python](https://playwright.dev/python/).
+- [Documentação de publicação do ntfy](https://docs.ntfy.sh/publish/).
 
 <p align="right"><a href="#readme-top">Voltar ao topo</a></p>

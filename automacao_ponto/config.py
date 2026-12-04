@@ -9,6 +9,7 @@ APP_SUPPORT = Path.home() / "Library" / "Application Support" / "automacao-ponto
 PROFILE_DIR = APP_SUPPORT / "chrome-profile"
 STATE_FILE = APP_SUPPORT / "state.json"
 POINT_LOG_FILE = APP_SUPPORT / "ponto_log.json"
+NTFY_CONFIG_FILE = APP_SUPPORT / "ntfy.json"
 LOCK_FILE = APP_SUPPORT / "background.lock"
 
 LOG_DIR = APP_SUPPORT / "logs"
